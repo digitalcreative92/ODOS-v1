@@ -1,0 +1,123 @@
+name: Generar APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Mostrar archivos subidos
+        run: find . -type f -not -path "./.git/*" | sort | head -150
+      - name: Acomodar archivos mal ubicados
+        run: |
+          mover() {
+            dest="$1"
+            if [ ! -f "$dest" ]; then
+              b=$(basename "$dest")
+              found=$(find . -type f -iname "$b" -not -path "./.git/*" | head -1)
+              if [ -n "$found" ]; then
+                mkdir -p "$(dirname "$dest")"
+                mv "$found" "$dest"
+                echo "Movido: $found -> $dest"
+              fi
+            fi
+          }
+          for f in \
+            app/src/main/AndroidManifest.xml \
+            app/src/main/assets/content.json \
+            app/src/main/assets/formdefs.json \
+            app/src/main/assets/manual.json \
+            app/src/main/assets/img/iglesia.png \
+            app/src/main/assets/img/logo.png \
+            app/src/main/assets/lessons/anuario.json \
+            app/src/main/assets/lessons/mep.json \
+            app/src/main/assets/lessons/padres.json \
+            app/src/main/assets/packs/icons.pak \
+            app/src/main/java/com/odos/discipulado/Codes.java \
+            app/src/main/java/com/odos/discipulado/Files.java \
+            app/src/main/java/com/odos/discipulado/FormModel.java \
+            app/src/main/java/com/odos/discipulado/MainActivity.java \
+            app/src/main/java/com/odos/discipulado/Pak.java \
+            app/src/main/java/com/odos/discipulado/Store.java \
+            app/src/main/java/com/odos/discipulado/Theme.java \
+            app/src/main/res/xml/file_paths.xml \
+            ; do
+            mover "$f"
+          done
+      - name: Crear AndroidManifest si falta
+        run: |
+          if [ ! -f app/src/main/AndroidManifest.xml ]; then
+            echo "Falta AndroidManifest.xml en su ruta, se crea automaticamente"
+            mkdir -p app/src/main
+            cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="ODOS Discipulado"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="com.odos.discipulado.files"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+              </application>
+          </manifest>
+          EOF
+          fi
+      - name: Crear icono si falta
+        run: |
+          if ! ls app/src/main/res/mipmap-*/ic_launcher.png >/dev/null 2>&1; then
+            echo "Faltan los iconos mipmap, se crea un icono automaticamente"
+            mkdir -p app/src/main/res/mipmap-anydpi
+            cat > app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#2540C8" android:pathData="M0,0h108v108h-108z" />
+              <path android:fillColor="#FFFFFF" android:pathData="M54,24a30,30 0 1,0 0.01,0z" />
+              <path android:fillColor="#2540C8" android:pathData="M54,38a16,16 0 1,0 0.01,0z" />
+          </vector>
+          XML
+          fi
+      - name: Verificar archivos del proyecto
+        run: |
+          for f in settings.gradle build.gradle app/build.gradle app/src/main/AndroidManifest.xml app/src/main/java/com/odos/discipulado/MainActivity.java app/src/main/res/xml/file_paths.xml app/src/main/assets/content.json app/src/main/assets/formdefs.json app/src/main/assets/manual.json; do
+            if [ ! -f "$f" ]; then echo "FALTA EL ARCHIVO: $f"; exit 1; fi
+          done
+          echo "Archivos principales OK"
+      - name: Compilar APK
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ODOS-Discipulado-APK
+          path: app/build/outputs/apk/debug/app-debug.apk

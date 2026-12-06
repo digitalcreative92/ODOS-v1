@@ -1,0 +1,42 @@
+ODOS DISCIPULADO - COMO SUBIR EL PROYECTO A GITHUB
+===================================================
+
+IMPORTANTE: esta version cambio mucho (ahora las lecciones son texto y los formatos son
+formularios). Usa un REPOSITORIO NUEVO para no mezclar archivos viejos. Si prefieres
+seguir con el repositorio actual, borra antes estos archivos viejos, o la compilacion fallara:
+  app/src/main/java/com/odos/discipulado/FormView.java
+  app/src/main/java/com/odos/discipulado/ZoomView.java
+  app/src/main/assets/forms.json
+  y las carpetas app/src/main/assets/docs y app/src/main/assets/forms (si existen)
+
+El proyecto completo pesa menos de 2 MB y tiene unos 30 archivos. No hay ningun archivo grande.
+
+RUTAS (cada archivo debe quedar en su carpeta exacta):
+
+  (raiz)                                         settings.gradle  build.gradle  gradle.properties  .gitignore  README.md
+  .github/workflows/                             build.yml
+  app/                                           build.gradle
+  app/src/main/                                  AndroidManifest.xml
+  app/src/main/java/com/odos/discipulado/        Codes.java Files.java FormModel.java MainActivity.java Pak.java Store.java Theme.java
+  app/src/main/res/xml/                          file_paths.xml
+  app/src/main/res/mipmap-mdpi/                  ic_launcher.png
+  app/src/main/res/mipmap-hdpi/                  ic_launcher.png
+  app/src/main/res/mipmap-xhdpi/                 ic_launcher.png
+  app/src/main/res/mipmap-xxhdpi/                ic_launcher.png
+  app/src/main/res/mipmap-xxxhdpi/               ic_launcher.png
+  app/src/main/assets/                           content.json  formdefs.json  manual.json
+  app/src/main/assets/img/                       logo.png  iglesia.png
+  app/src/main/assets/packs/                     icons.pak
+  app/src/main/assets/lessons/                   mep.json anuario.json padres.json
+
+COMO CREAR UNA CARPETA EN GITHUB (si no existe): Add file > Create new file > en el nombre escribe la ruta
+con un archivo al final, por ejemplo  app/src/main/assets/lessons/leeme.txt  > contenido "x" > Commit.
+Despues entra a esa carpeta > Add file > Upload files > elige los archivos > Commit changes.
+
+EL ARCHIVO build.yml: Add file > Create new file > nombre  .github/workflows/build.yml  > pega el contenido
+del archivo build.yml de esta carpeta > Commit.
+
+Al terminar: pestana Actions > Generar APK > Run workflow. Cuando salga la palomita verde, descarga
+el artefacto ODOS-Discipulado-APK (contiene app-debug.apk).
+
+NO subas CODIGOS_ACTIVACION_ODOS.txt a GitHub (es un archivo aparte).
